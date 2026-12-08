@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/uv-mark.svg" width="96" alt="Uv mark"></p>
+<p align="center"><img src="assets/uv-icon.svg" width="110" alt="Uv signature mark"></p>
 
 # Kurukshetra Yuddh
 
@@ -60,4 +60,4 @@ git push origin main && git push origin main:gh-pages
 ## Credits
 Created, designed and developed by **Utsav Patel** (**Uv**).
 
-© 2026 Utsav Patel. All rights reserved. "Uv" and the Uv seal are marks of Utsav Patel.
+© 2026 Utsav Patel. All rights reserved. "Uv" and the Uv signature are marks of Utsav Patel.

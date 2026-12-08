@@ -791,16 +791,15 @@ Game.render = function () {
 Game.brand = { text: 'Uv', by: 'Utsav Patel', img: null };
 function drawBrand(fx) {
   const b = Game.brand; if (!b || M.demo) return;
-  const inBar = fx && !M.hideHud;
-  const x = W - 22, y = H - 24, r = 17;
-  ctx.save(); ctx.globalAlpha = inBar ? .95 : .7;
-  if (b.img && b.img.complete && b.img.naturalWidth) ctx.drawImage(b.img, x - r * 2 - 58, y - r, r * 2, r * 2);
-  ctx.font = '800 22px Cinzel, Georgia, serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
-  ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(20,8,0,.8)';
-  ctx.strokeText(b.text, x - 18, y - 1); ctx.fillStyle = '#ffd36b'; ctx.fillText(b.text, x - 18, y - 1);
-  ctx.font = '700 11px Georgia, serif'; ctx.textAlign = 'left'; ctx.fillText('\u2122', x - 16, y - 9);
+  const x = W - 20, y = H - 30;
+  ctx.save(); ctx.globalAlpha = fx ? .95 : .72;
+  const hasImg = b.img && b.img.complete && b.img.naturalWidth;
+  if (hasImg) ctx.drawImage(b.img, x - 78, y - 26, 64, 45);
+  else { ctx.font = 'italic 700 26px Georgia, serif'; ctx.textAlign = 'right'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffd36b'; ctx.fillText(b.text, x - 16, y - 4); }
+  ctx.fillStyle = '#ffd36b'; ctx.font = '700 11px Georgia, serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText('\u2122', x - 14, y - 16);
   ctx.font = '600 10px Inter, sans-serif'; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(255,242,207,.75)';
-  ctx.fillText('by ' + b.by, x, y + 15);
+  ctx.fillText('by ' + b.by, x, y + 22);
   ctx.restore();
 }
 
