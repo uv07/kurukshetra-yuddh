@@ -318,6 +318,45 @@ function targetPose(f, t) {
   return idle;
 }
 
+/* ---- cheap tint: CSS filter strings are converted once into colour washes (no per-frame filters) ---- */
+const tintCache = {}; let tintProbe = null, tintLayer = null;
+function tintFor(str) {
+  if (tintCache[str]) return tintCache[str];
+  let T = { color: '#fff', alpha: 0, light: 0, dark: 0 };
+  try {
+    if (!tintProbe) { tintProbe = document.createElement('canvas'); tintProbe.width = 2; tintProbe.height = 1; }
+    const pc = tintProbe.getContext('2d', { willReadFrequently: true });
+    pc.filter = 'none'; pc.clearRect(0, 0, 2, 1); pc.filter = str;
+    pc.fillStyle = 'rgb(128,128,128)'; pc.fillRect(0, 0, 1, 1); pc.fillStyle = 'rgb(200,120,70)'; pc.fillRect(1, 0, 1, 1); pc.filter = 'none';
+    const d = pc.getImageData(0, 0, 2, 1).data, g = [d[0], d[1], d[2]], sk = [d[4], d[5], d[6]];
+    const lum = c => .299 * c[0] + .587 * c[1] + .114 * c[2];
+    const sat = c => { const mx = Math.max(c[0], c[1], c[2]), mn = Math.min(c[0], c[1], c[2]); return mx ? (mx - mn) / mx : 0; };
+    const k = lum(g) / 128, desat = U.clamp(1 - sat(sk) / sat([200, 120, 70]), 0, 1);
+    const gl = Math.max(1, lum(g)), col = g.map(v => U.clamp(Math.round(v * 128 / gl), 0, 255));
+    T = { color: `rgb(${col.join(',')})`, alpha: Math.max(desat * .85, U.clamp(sat(g) * 2.2, 0, .7)), light: k > 1 ? U.clamp((k - 1) * .55, 0, .85) : 0, dark: k < 1 ? U.clamp((1 - k) * .9, 0, .92) : 0 };
+  } catch (e) { /* keep neutral */ }
+  return (tintCache[str] = T);
+}
+// draw `paint(c)` recoloured by a CSS-filter-style tint string; rect = [x,y,w,h] in current local coords bounding the drawing
+Game.tintedDraw = function (c, tint, paint, alpha = 1, rect = [-400, -760, 800, 860]) {
+  const T = tintFor(tint), cv = c.canvas;
+  if (!tintLayer) tintLayer = document.createElement('canvas');
+  if (tintLayer.width !== cv.width || tintLayer.height !== cv.height) { tintLayer.width = cv.width; tintLayer.height = cv.height; }
+  const m = c.getTransform(), pts = [[rect[0], rect[1]], [rect[0] + rect[2], rect[1]], [rect[0], rect[1] + rect[3]], [rect[0] + rect[2], rect[1] + rect[3]]].map(([x, y]) => [m.a * x + m.c * y + m.e, m.b * x + m.d * y + m.f]);
+  let x0 = Math.max(0, Math.floor(Math.min(...pts.map(q => q[0])))), y0 = Math.max(0, Math.floor(Math.min(...pts.map(q => q[1]))));
+  const x1 = Math.min(cv.width, Math.ceil(Math.max(...pts.map(q => q[0])))), y1 = Math.min(cv.height, Math.ceil(Math.max(...pts.map(q => q[1]))));
+  const w = x1 - x0, h = y1 - y0; if (w <= 0 || h <= 0) return;
+  const lc = tintLayer.getContext('2d');
+  lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-over'; lc.globalAlpha = 1; lc.filter = 'none'; lc.clearRect(x0, y0, w, h);
+  lc.setTransform(m); lc.save(); paint(lc); lc.restore();
+  lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = 'source-atop';
+  if (T.alpha > 0) { lc.globalAlpha = T.alpha; lc.fillStyle = T.color; lc.fillRect(x0, y0, w, h); }
+  if (T.light > 0) { lc.globalAlpha = T.light; lc.fillStyle = '#fff'; lc.fillRect(x0, y0, w, h); }
+  if (T.dark > 0) { lc.globalAlpha = T.dark; lc.fillStyle = '#000'; lc.fillRect(x0, y0, w, h); }
+  lc.globalAlpha = 1; lc.globalCompositeOperation = 'source-over';
+  c.save(); c.setTransform(1, 0, 0, 1, 0, 0); c.globalAlpha *= alpha; c.drawImage(tintLayer, x0, y0, w, h, x0, y0, w, h); c.restore();
+};
+
 function drawFighter(ctx, f, t) {
   if (f.hidden) return;
   const J = solveRig(f.pose, f.def.rig.build);
@@ -327,14 +366,15 @@ function drawFighter(ctx, f, t) {
   // shadow
   ctx.save(); ctx.globalAlpha = .35 * U.clamp(1 + f.y / 300, .2, 1); ctx.fillStyle = '#000';
   ctx.beginPath(); ctx.ellipse(0, 4 - f.y - f.offset.y, 58 * f.def.rig.build.bulk, 11, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-  ctx.scale(f.facing * SC, SC);
   let rot = f.offset.rot;
   if (f.state === 'down' || f.state === 'ko') rot += -Math.PI / 2 * U.easeOut(Math.min(1, f.st / .35));
-  if (rot) { ctx.translate(-20, -6); ctx.rotate(rot); ctx.translate(20, 6); }
-  if (f.flashT > 0) ctx.filter = 'brightness(2.2)';
-  else if (f.tint) ctx.filter = f.tint;
-  if (f.def.draw) f.def.draw(ctx, f, J, t); else drawHumanoid(ctx, f, f.def, J);
-  ctx.filter = 'none';
+  const paint = c => {
+    c.scale(f.facing * SC, SC);
+    if (rot) { c.translate(-20, -6); c.rotate(rot); c.translate(20, 6); }
+    if (f.def.draw) f.def.draw(c, f, J, t); else drawHumanoid(c, f, f.def, J);
+  };
+  const tint = f.flashT > 0 ? 'brightness(2.2)' : f.tint;
+  if (tint) Game.tintedDraw(ctx, tint, paint); else paint(ctx);
   ctx.restore();
 }
 Game.drawFighter = drawFighter;
@@ -791,7 +831,7 @@ Game.render = function () {
 Game.brand = { text: 'Uv', by: 'Utsav Patel', img: null };
 function drawBrand(fx) {
   const b = Game.brand; if (!b || M.demo) return;
-  const x = W - 20, y = H - 30;
+  const top = b.pos === 'top' && !fx, x = W - 20, y = top ? 132 : H - 30;
   ctx.save(); ctx.globalAlpha = fx ? .95 : .72;
   const hasImg = b.img && b.img.complete && b.img.naturalWidth;
   if (hasImg) ctx.drawImage(b.img, x - 78, y - 26, 64, 45);

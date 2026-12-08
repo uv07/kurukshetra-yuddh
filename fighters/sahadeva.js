@@ -58,10 +58,10 @@
   function drawAs(ctx, f, x, y, facing, pose, alpha, filter) {
     const def = f.def, J = Game.solveRig(pose, def.rig.build);
     const g = Object.assign({}, f, { state: 'move', st: 0, hideWeapon: false, J });
-    ctx.save(); ctx.globalAlpha *= alpha; if (filter) ctx.filter = filter;
-    ctx.translate(x, Game.GROUND + y); ctx.scale(facing * Game.SC, Game.SC);
-    if (def.draw) def.draw(ctx, g, J, 0); else Game.drawHumanoid(ctx, g, def, J);
-    ctx.filter = 'none'; ctx.restore();
+    ctx.save(); ctx.globalAlpha *= alpha; ctx.translate(x, Game.GROUND + y);
+    const paint = c => { c.scale(facing * Game.SC, Game.SC); if (def.draw) def.draw(c, g, J, 0); else Game.drawHumanoid(c, g, def, J); };
+    if (filter && Game.tintedDraw) Game.tintedDraw(ctx, filter, paint); else paint(ctx);
+    ctx.restore();
     return J;
   }
 

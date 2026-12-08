@@ -1,0 +1,35 @@
+# QA report — Kurukshetra Yuddh v0.1
+
+Method: *test-playable-web-games* (mengto/skills): a player-journey test matrix across devices, repeatable test states reached through the `?qa=` route, an on-screen/state check after every action, console and performance checks, and evidence screenshots in `shots/qa/`.
+
+Run it yourself: `python3 tools/qa.py` (needs Playwright + Chromium).
+
+## Result: 57 / 57 checks pass
+
+| Area | Devices | Checks |
+|---|---|---|
+| Launch, select, round intro | Desktop 1280×720 | D1–D3 |
+| Move, jump, punch, kick, grab, sweep, weapon strike, combo, arrows, block | Desktop keyboard | D4–D13 |
+| All 14 finishers play and deal full damage; blocked finisher deals 0 | Desktop | D14, D15 |
+| KO → round 2, victory, rematch, defeat, timer expiry | Desktop | D16–D20 |
+| Pause/resume, auto-pause on app switch, mute, gallery, help, saved settings | Desktop | D21–D25 |
+| Performance smoke, console errors | Desktop | D26, D27 |
+| Title/select fit, touch controls, joystick + 2-finger input, no stuck keys, **no zoom/scroll on double-tap or pinch**, ASTRA button, pause by tap, watermark placement, console | Android 915×412, iPhone 844×390, small 740×360 (landscape, touch) | T1–T9 each |
+| "Turn sideways" prompt | Portrait 390×844 | P1 |
+| Reduced-motion setting | Desktop | R1 |
+
+## Issues found and fixed in this pass
+
+| # | Severity | Device | Issue | Fix |
+|---|---|---|---|---|
+| 1 | Major | Mobile Chrome | Repeated taps on the controls triggered browser double-tap zoom, cropping the arena | `touch-action:none`, gesture/double-tap/pinch blockers, `viewport-fit=cover`, viewport-locked layout, fullscreen + landscape lock, installable app manifest |
+| 2 | Major | Phones (landscape) | **Fight!** button was off-screen on fighter select | Compact layout for short screens; action buttons stick to the bottom |
+| 3 | Major | Phones | Touch buttons covered the fighters and the Uv mark | Controls moved to screen edges / safe areas; mark moves to the top on touch |
+| 4 | Major | All (worst on low-end) | 5 finishers rendered 5–12× slower than real time (Sahadeva, Duryodhana, Yudhishthira, Dushasana, Ghatotkacha) | Canvas CSS filters replaced by cached colour-wash tinting → all at ~real time |
+| 5 | Minor | Mobile | A finger sliding off a button could leave a move held | Pointer capture + release on `lostpointercapture`, blur and app switch |
+| 6 | Minor | Mobile | Pause/mute buttons overlapped the finisher title | Hidden while a finisher plays |
+
+## Not covered here (needs a real device)
+- Real-GPU frame rate on a low-end Android phone.
+- iOS Safari fullscreen (iOS has no fullscreen API for pages: use **Add to Home Screen**).
+- Audio output and vibration feel.

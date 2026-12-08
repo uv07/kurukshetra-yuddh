@@ -1,7 +1,13 @@
 <!DOCTYPE html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <title>Kurukshetra Yuddh — a Uv game</title>
 <meta name="claude:search" content="A browser 1v1 fighting game set in the Mahabharata war: pick a Pandava or Kaurava warrior and fight the computer with punches, kicks, grabs and a weapon-based super finisher. Painted battlefield stages, a gold and maroon epic look, and an Astra Gallery to watch every warrior's finisher. Created by Utsav Patel (Uv). Similar to classic arcade fighting games like Street Fighter.">
 <meta name="theme-color" content="#140806">
@@ -18,16 +24,19 @@
    LAYOUT: full-bleed stage, overlay screens on the canvas, touch pad over the lower corners */
 :root{color-scheme:dark;--bg:#140806;--ink:#fff2cf;--gold:#ffd36b;--pan:#f0a81e;--kau:#e2452f;--panel:rgba(26,10,6,.92)}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none;touch-action:none;-webkit-text-size-adjust:100%}
+body{position:fixed;inset:0}
+button,a{touch-action:manipulation}
+img,canvas{-webkit-user-drag:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-button{font:inherit;color:inherit;cursor:pointer}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
 </style></head>
 <body>
 <style>
-#wrap{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#3a140c,#140806 70%)}
-#stage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;box-shadow:0 0 0 2px #6b4a1e,0 0 0 6px #1f0d07,0 0 60px rgba(255,170,60,.15)}
+#wrap{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#3a140c,#140806 70%);padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage{position:relative;width:min(100%,calc((100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom)) * 16 / 9));width:var(--sw,min(100vw,177.78vh));aspect-ratio:16/9;box-shadow:0 0 0 2px #6b4a1e,0 0 0 6px #1f0d07,0 0 60px rgba(255,170,60,.15)}
 #cv{position:absolute;inset:0;width:100%;height:100%;display:block;background:#1d0b07}
-.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2vmin;padding:3vmin;background:linear-gradient(180deg,rgba(20,8,6,.55),rgba(20,8,6,.92));overflow:auto}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2vmin;padding:3vmin;background:linear-gradient(180deg,rgba(20,8,6,.55),rgba(20,8,6,.92));overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
 .scr.on{display:flex}
 h1,h2{font-family:Cinzel,Georgia,serif;margin:0;text-align:center;line-height:1.05;text-wrap:balance;color:var(--gold);text-shadow:0 3px 0 #3a1408,0 0 30px rgba(255,180,60,.35)}
 h1{font-size:clamp(34px,8vmin,84px);letter-spacing:.04em}
@@ -140,15 +149,30 @@ h2{font-size:clamp(22px,4.4vmin,40px)}
 #hudbtns{position:absolute;top:12.5%;left:50%;transform:translateX(-50%);display:none;gap:6px}
 #hudbtns button{opacity:.75}
 #hudbtns button{width:40px;height:40px;border-radius:50%;border:1px solid #b8862f;background:rgba(30,10,5,.7);font-size:16px}
-#touch{position:absolute;inset:0;display:none;pointer-events:none}
-#stick{position:absolute;left:3%;bottom:6%;width:min(26vmin,190px);aspect-ratio:1;border-radius:50%;background:rgba(255,230,180,.08);border:2px solid rgba(255,211,107,.35);pointer-events:auto;touch-action:none}
+#touch{position:fixed;inset:0;display:none;pointer-events:none;z-index:5}
+#stick{position:absolute;left:max(2vw,env(safe-area-inset-left));bottom:max(5vh,env(safe-area-inset-bottom));width:min(34vh,190px);aspect-ratio:1;border-radius:50%;background:rgba(255,230,180,.08);border:2px solid rgba(255,211,107,.35);pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:42%;aspect-ratio:1;border-radius:50%;background:rgba(255,211,107,.45);transform:translate(-50%,-50%)}
-#pads{position:absolute;right:3%;bottom:6%;display:grid;grid-template-columns:repeat(2,min(12vmin,88px));gap:1.4vmin;pointer-events:auto}
+#pads{position:absolute;right:max(2vw,env(safe-area-inset-right));bottom:max(5vh,env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(2,min(17vh,88px));gap:min(2.4vh,14px);pointer-events:auto}
+#pads button:active,#pads button.on{background:rgba(255,211,107,.45);transform:scale(.94)}
 #pads button{aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,211,107,.6);background:rgba(60,20,8,.55);font:800 clamp(10px,1.8vmin,14px) Inter;touch-action:none}
 #pads button[data-a=super].ready{background:rgba(80,200,255,.55);border-color:#bff4ff;box-shadow:0 0 18px #7fe3ff}
 #rot{position:fixed;inset:0;display:none;place-items:center;background:#140806;z-index:9;padding:24px;text-align:center;font-family:Cinzel,serif;color:var(--gold);font-size:22px}
 @media (orientation:portrait) and (max-width:700px){#rot{display:grid}}
 @media(max-width:600px){.info{display:none}}
+@media (max-height:520px){
+  .scr{justify-content:flex-start;gap:1.4vh;padding:2vh 3vw}
+  #s-title{justify-content:center}
+  #s-select h2{font-size:20px}
+  .side h3{font-size:13px;margin-bottom:2px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:4px}
+  .card{aspect-ratio:4/5}
+  .card span{font-size:9px}
+  .info{display:none}
+  .seg button{min-height:34px;padding:0 .7em;font-size:12px}
+  .btn{min-height:40px;padding:.4em 1.1em;font-size:14px}
+  #s-select .row{position:sticky;bottom:0;padding:6px 0 0;background:linear-gradient(transparent,rgba(20,8,6,.95) 30%)}
+}
+#fsbtn{position:fixed;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));z-index:6;width:44px;height:44px;border-radius:10px;border:1px solid #b8862f;background:rgba(30,10,5,.7);color:#ffd36b;font-size:20px;display:none}
 </style>
 <div id="hudbtns"><button id="b-pause" aria-label="Pause">❚❚</button><button id="b-mute" aria-label="Mute">♪</button></div>
 <div id="touch" aria-hidden="true">
@@ -156,7 +180,8 @@ h2{font-size:clamp(22px,4.4vmin,40px)}
   <div id="pads"><button data-a="punch">PUNCH</button><button data-a="kick">KICK</button><button data-a="grab">GRAB</button><button data-a="super">ASTRA</button></div>
 </div>
 </div></div>
-<div id="rot">Turn your phone sideways to enter Kurukshetra</div>
+<button id="fsbtn" aria-label="Fullscreen">⛶</button>
+<div id="rot">Turn your phone sideways to enter Kurukshetra<br><small style="font-family:Inter,sans-serif;font-size:14px;color:#cdb68a">Tip: add to Home Screen for full-screen play</small></div>
 
 <script src="engine.js"></script>
 <script>
@@ -281,10 +306,10 @@ addEventListener('keydown', e => {
   stick.addEventListener('pointerdown', e => { sid = e.pointerId; stick.setPointerCapture(sid); mv(e); });
   stick.addEventListener('pointermove', e => { if (e.pointerId === sid) mv(e); });
   const up = e => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = 'translate(-50%,-50%)'; setDir(0, 0); };
-  stick.addEventListener('pointerup', up); stick.addEventListener('pointercancel', up);
+  stick.addEventListener('pointerup', up); stick.addEventListener('pointercancel', up); stick.addEventListener('lostpointercapture', up);
   document.querySelectorAll('#pads button').forEach(b => {
-    b.addEventListener('pointerdown', e => { e.preventDefault(); Game.press(b.dataset.a); });
-    ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => Game.release(b.dataset.a)));
+    b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) {} b.classList.add('on'); Game.press(b.dataset.a); if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) {} });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, () => { b.classList.remove('on'); Game.release(b.dataset.a); }));
   });
   setInterval(() => { const m = Game.match; $('#pads button[data-a=super]').classList.toggle('ready', !!(m.active && m.p1 && m.p1.shakti >= 100)); $('#hudbtns').style.visibility = m.fx ? 'hidden' : ''; }, 100);
 }
@@ -294,13 +319,69 @@ function demo() {
   Game.startMatch({ p1: a, p2: b, diff: 'hard', stage: Game.STAGES[(Math.random() * 3) | 0].id, demo: true });
   Game.match.hideHud = true;
 }
-{ const im = new Image(); im.src = 'assets/uv-mark.svg'; Game.brand.img = im; }
+{ const im = new Image(); im.src = 'assets/uv-mark.svg'; Game.brand.img = im; if (isTouch) Game.brand.pos = 'top'; }
 Game.attach(cv);
+/* ---- mobile hardening ---- */
+{
+  const fit = () => { // exact stage size from the visible viewport (handles URL bar / dvh quirks)
+    const vv = window.visualViewport, w = vv ? vv.width : innerWidth, h = vv ? vv.height : innerHeight;
+    document.documentElement.style.setProperty('--sw', Math.floor(Math.min(w, h * 16 / 9)) + 'px');
+    if (scrollX || scrollY) scrollTo(0, 0);
+  };
+  fit(); addEventListener('resize', fit); addEventListener('orientationchange', () => setTimeout(fit, 250));
+  window.visualViewport && visualViewport.addEventListener('resize', fit);
+  const opt = { passive: false };
+  // block pinch, double-tap zoom and page scroll everywhere except scrollable menus
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1 || !e.target.closest('.scr')) e.preventDefault(); }, opt);
+  document.addEventListener('touchstart', e => { if (e.touches.length > 1) e.preventDefault(); }, opt);
+  let lastEnd = 0;
+  document.addEventListener('touchend', e => { const n = Date.now(); if (n - lastEnd < 350 && e.target.closest('#touch,#cv') && !e.target.closest('.scr')) e.preventDefault(); lastEnd = n; }, opt);
+  ['gesturestart', 'gesturechange', 'gestureend', 'dblclick', 'contextmenu', 'selectstart', 'dragstart'].forEach(t => document.addEventListener(t, e => e.preventDefault(), opt));
+  document.addEventListener('wheel', e => { if (e.ctrlKey) e.preventDefault(); }, opt);
+  // release every held control when focus is lost (prevents stuck moves) and auto-pause
+  const releaseAll = () => ['left', 'right', 'up', 'down', 'punch', 'kick', 'grab', 'super'].forEach(a => Game.release(a));
+  addEventListener('blur', releaseAll);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { releaseAll(); pause(true); } });
+  // fullscreen + landscape lock (Android Chrome); iOS uses Add to Home Screen
+  const fsEl = document.documentElement;
+  const canFs = !!(fsEl.requestFullscreen || fsEl.webkitRequestFullscreen);
+  const isFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const goFs = () => {
+    if (!canFs || isFs()) return;
+    try {
+      const pr = (fsEl.requestFullscreen ? fsEl.requestFullscreen({ navigationUI: 'hide' }) : fsEl.webkitRequestFullscreen());
+      Promise.resolve(pr).then(() => { try { screen.orientation && screen.orientation.lock && screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} setTimeout(fit, 300); }).catch(() => {});
+    } catch (e) {}
+  };
+  const fsb = document.getElementById('fsbtn');
+  if (isTouch && canFs) fsb.style.display = 'block';
+  fsb.onclick = () => { if (isFs()) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); } else goFs(); };
+  document.addEventListener('fullscreenchange', () => { fsb.textContent = isFs() ? '✕' : '⛶'; setTimeout(fit, 200); });
+  if (isTouch) ['b-play', 'b-fight', 'b-gallery', 'b-rematch'].forEach(id => document.getElementById(id).addEventListener('click', goFs));
+  Game.fit = fit;
+}
 loadAll(() => {
   if (save.p1 && Game.fighters[save.p1]) st.p1 = save.p1; if (save.p2 && Game.fighters[save.p2]) st.p2 = save.p2;
   if (save.diff) st.diff = save.diff; if (save.stage) st.stage = save.stage;
   buildSelect(); $('#loadnote').textContent = `${Game.order.length} warriors ready · Keyboard or touch`; demo();
   if (location.hash === '#gallery') openGallery();
+  const q = new URLSearchParams(location.search), qa = q.get('qa');
+  if (qa) {
+    const pick = (k, d) => Game.fighters[q.get(k)] ? q.get(k) : d;
+    st.p1 = pick('p1', Game.order[0]); st.p2 = pick('p2', Game.order[Game.order.length - 1]); if (q.get('stage')) st.stage = q.get('stage');
+    if (qa === 'select') scr('s-select');
+    else if (qa === 'gallery') openGallery();
+    else {
+      fight(); const m = Game.match; m.phase = 'fight'; m.phaseT = 0;
+      if (q.get('hp1')) m.p1.hp = Math.round(m.p1.maxHp * +q.get('hp1'));
+      if (q.get('hp2')) m.p2.hp = Math.round(m.p2.maxHp * +q.get('hp2'));
+      if (q.get('shakti')) m.p1.shakti = 100 * +q.get('shakti');
+      if (q.get('wins')) { m.p1.wins = +q.get('wins'); }
+      if (qa === 'super') Game.triggerSuper();
+      if (q.get('cpu') === 'off') m.p2.dummy = true;
+    }
+    window.__qa = true;
+  }
 });
 // keep demo matches looping on the title screen
 setInterval(() => { const m = Game.match; if (m.demo && m.phase === 'end' && $('#s-title').classList.contains('on')) demo(); }, 1000);

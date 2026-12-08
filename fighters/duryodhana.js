@@ -340,11 +340,10 @@
           const def = Game.fighters.duryodhana;
           d.trail.forEach((g2, i) => {
             const age = t - g2.t; const a = Math.max(0, .45 - age * 1.2) * (i + 1) / d.trail.length; if (a <= 0) return;
-            ctx.save(); ctx.globalAlpha = a; ctx.translate(g2.x, G + g2.y); ctx.scale(dir * SC, SC);
-            ctx.filter = 'brightness(.6) sepia(1) saturate(6) hue-rotate(-28deg)';
+            ctx.save(); ctx.globalAlpha = a; ctx.translate(g2.x, G + g2.y);
             const J = Game.solveRig(g2.pose, def.rig.build); const v = A.vajra; A.vajra = 0;
-            Game.drawHumanoid(ctx, A, def, J); A.vajra = v;
-            ctx.restore();
+            Game.tintedDraw(ctx, 'brightness(.6) sepia(1) saturate(6) hue-rotate(-28deg)', c => { c.scale(dir * SC, SC); Game.drawHumanoid(c, A, def, J); });
+            A.vajra = v; ctx.restore();
           });
         }
         // rush fire trail on the ground
