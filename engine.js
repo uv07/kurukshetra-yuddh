@@ -81,7 +81,8 @@ const POSES = {
   victory: P(0, -.15, -.2, .2, .25, .25, .3, 1.5, 2.95, .15),
   super: P(-.12, -.25, -.35, .25, .4, .3, -2.1, -.4, 2.2, .35),
   lie: P(0, 0, 0, .1, .1, .15, 2.8, .3, 2.6, .5),
-  cast: P(.05, -.1, -.3, .3, .35, .35, 1.6, .2, 1.65, .1)
+  cast: P(.05, -.1, -.3, .3, .35, .35, 1.6, .2, 1.65, .1),
+  cpunch: P(.45, .05, .55, 1.9, 1.25, 2.05, .6, 1.6, 1.5, .05)
 };
 Game.POSES = POSES;
 function lerpPose(a, b, k) { const o = {}; POSE_KEYS.forEach(n => o[n] = a[n] + (b[n] - a[n]) * k); return o; }
@@ -267,6 +268,7 @@ const MOVES = {
   fkick: { dur: .48, a: .16, b: .27, range: 165, dmg: 65, lvl: 'mid', pose: 'kick', peak: .45, push: 200, lunge: 220 },
   sweep: { dur: .52, a: .15, b: .28, range: 165, dmg: 50, lvl: 'low', pose: 'sweep', peak: .4, push: 40, down: true },
   grab: { dur: .45, a: .1, b: .17, range: 100, dmg: 90, lvl: 'grab', pose: 'grab', peak: .3, push: 0 },
+  cpunch: { dur: .28, a: .07, b: .15, range: 115, dmg: 35, lvl: 'low', pose: 'cpunch', peak: .3, push: 40, crouch: true },
   apunch: { dur: .35, a: .06, b: .2, range: 125, dmg: 45, lvl: 'high', pose: 'punch', peak: .3, push: 60 },
   akick: { dur: .4, a: .08, b: .26, range: 150, dmg: 55, lvl: 'high', pose: 'kick', peak: .3, push: 80 }
 };
@@ -301,7 +303,7 @@ function targetPose(f, t) {
       if (k < m.peak + .15) return lerpPose(wind, peak, U.easeOut((k - m.peak * .7) / (m.peak * .3 + .15)));
       return lerpPose(peak, idle, U.easeInOut((k - m.peak - .15) / (1 - m.peak - .15)));
     }
-    const base = f.y < 0 ? POSES.jump : idle;
+    const base = f.y < 0 ? POSES.jump : (m.crouch ? POSES.crouch : idle);
     if (k < m.peak) return lerpPose(base, peak, U.easeOut(k / m.peak));
     if (k < m.peak + .2) return peak;
     return lerpPose(peak, base, U.easeInOut((k - m.peak - .2) / (1 - m.peak - .2)));
@@ -485,6 +487,28 @@ function burst(x, y, n, color, speed = 380, o = {}) {
   for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, v = speed * (.3 + Math.random() * .7); emit(Object.assign({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: .3 + Math.random() * .4, size: 2 + Math.random() * 4, color, drag: 3 }, o)); }
 }
 Game.burst = burst;
+const popups = [];
+function popup(x, y, text, color) { popups.push({ x, y, text, color, t: 0 }); }
+Game.popup = popup;
+const MOVE_SHOUT = { special: w => (w || 'Shastra').split(/[ (&,]/)[0] + ' Prahar!', fkick: () => 'Vega Laat!', sweep: () => 'Dharti Ghaav!', grab: () => 'Pakad!' };
+const CRIES = { arjuna: 'Gandiva taiyaar hai!', bhima: 'Aaj gada bolegi!', yudhishthira: 'Satya ki vijay ho.', nakula: 'Vega hi shakti hai!', sahadeva: 'Bhavishya dekh chuka hoon.', abhimanyu: 'Chakravyuh todunga!', ghatotkacha: 'Maya dekho!', duryodhana: 'Main Hastinapur ka yuvraj!', karna: 'Surya putra Karna!', bhishma: 'Pratigya atal hai.', drona: 'Shiksha ki pariksha!', ashwatthama: 'Krodh hi mera astra hai!', shakuni: 'Paasa palat gaya!', dushasana: 'Ab bachke dikha!' };
+function shout(f, mv) { const fn = MOVE_SHOUT[mv]; if (fn && (!f.say || f.say.t > .6)) f.say = { text: (f.def.shouts && f.def.shouts[mv]) || fn(f.def.weapon), t: 0 }; }
+function cry(f) { f.say = { text: f.def.cry || CRIES[f.id] || (f.def.side === 'kaurava' ? 'Hastinapur ke liye!' : 'Dharma ki jai!'), t: 0, long: true }; }
+function drawSay(ctx, f, dt) {
+  const s = f.say; if (!s || f.hidden) return; s.t += dt; const life = s.long ? 1.8 : 1.1; if (s.t > life) { f.say = null; return; }
+  const a = Math.min(1, s.t / .12, (life - s.t) / .2), x = f.x + f.offset.x, y = GROUND + f.y + f.offset.y - 300;
+  ctx.save(); ctx.globalAlpha = a; ctx.font = '700 17px Inter, sans-serif'; const w = ctx.measureText(s.text).width + 22;
+  ctx.fillStyle = 'rgba(255,248,230,.95)'; ctx.strokeStyle = '#6b4a1e'; ctx.lineWidth = 2;
+  const bx = U.clamp(x - w / 2, 8, W - w - 8);
+  ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, y - 18, w, 34, 17) : ctx.rect(bx, y - 18, w, 34); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(x - 7, y + 15); ctx.lineTo(x, y + 26); ctx.lineTo(x + 7, y + 15); ctx.fill();
+  ctx.fillStyle = '#2a0c06'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(s.text, bx + 11, y);
+  ctx.restore();
+}
+function drawPopups(ctx, dt) {
+  for (let i = popups.length - 1; i >= 0; i--) { const p = popups[i]; p.t += dt; if (p.t > .9) { popups.splice(i, 1); continue; }
+    ctx.save(); ctx.globalAlpha = Math.min(1, (.9 - p.t) / .25); U.text(ctx, p.text, p.x, p.y - p.t * 40, 30 + 10 * U.easeOut(p.t / .15), p.color); ctx.restore(); }
+}
 function shake(mag, time = .3) { cam.shake = Math.max(cam.shake, mag); cam.shakeT = Math.max(cam.shakeT, time); }
 Game.shake = shake;
 function doFlash(color = '#fff', time = .2, alpha = .8) { flash = { color, time, t: 0, alpha }; }
@@ -521,7 +545,8 @@ Game.startMatch = function (opts) {
 function resetRound() {
   const f1 = M.p1, f2 = M.p2;
   [[f1, 420, 1], [f2, 860, -1]].forEach(([f, x, fa]) => { const w = f.wins, sh = f.shakti; Object.assign(f, newFighter(f.id, x, fa, f.isCpu)); f.wins = w; f.shakti = M.round === 1 ? 0 : sh; });
-  M.p1.isCpu = M.demo; M.timer = 60; M.phase = 'intro'; M.phaseT = 0; M.fx = null; M.projectiles = []; cam.zoom = 1;
+  M.p1.isCpu = M.demo; M.timer = 60; M.phase = 'intro'; M.phaseT = 0; M.fx = null; M.projectiles = []; cam.zoom = 1; popups.length = 0;
+  if (!M.demo) { cry(M.p1); setTimeout(() => { if (M.p2 && M.phase === 'intro') cry(M.p2); }, 700); }
 }
 
 /* ---------------- input ---------------- */
@@ -539,9 +564,9 @@ Game.release = a => { keys[a] = false; };
 
 function humanInput(f) {
   const back = f.facing > 0 ? 'left' : 'right', fwd = f.facing > 0 ? 'right' : 'left';
-  const i = { fwd: keys[fwd], back: keys[back], up: keys.up, down: keys.down, punch: pressed.punch, kick: pressed.kick, grab: pressed.grab || (keys.punch && keys.kick && (pressed.punch || pressed.kick)), super: pressed.super };
-  if (i.grab) { i.punch = false; i.kick = false; }
-  return i;
+  ['punch', 'kick', 'grab', 'super'].forEach(a => { if (pressed[a]) bufPush(f, a); });
+  if (pressed.up) bufPush(f, 'up');
+  return { fwd: keys[fwd], back: keys[back], up: keys.up, down: keys.down, human: true };
 }
 
 /* ---------------- CPU AI ---------------- */
@@ -586,21 +611,40 @@ function cpuInput(f, o, dt) {
 /* ---------------- fighter update ---------------- */
 function canAct(f) { return ['idle', 'walk', 'crouch', 'block'].includes(f.state) || (f.state === 'jump'); }
 function setState(f, s) { f.state = s; f.st = 0; }
-function startMove(f, m) { f.state = 'move'; f.move = m; f.st = 0; f.hitDone = false; sfx('whoosh'); }
+let moveSeq = 0;
+function startMove(f, m) { f.state = 'move'; f.move = m; f.st = 0; f.hitDone = false; f.moveId = ++moveSeq; sfx('whoosh'); }
+
+/* ---- input buffer: presses are kept ~0.3 s so moves pressed during recovery/hitstun still come out ---- */
+const BUF = .3, LENIENT = .075, MAX_CHAIN = 3;
+function bufPush(f, a) { (f.buf || (f.buf = [])).push({ a, t: M.clock || 0 }); }
+function bufTake(f, kinds) {
+  if (!f.buf) return null;
+  const now = M.clock || 0; f.buf = f.buf.filter(b => now - b.t <= BUF);
+  const i = f.buf.findIndex(b => kinds.includes(b.a)); if (i < 0) return null;
+  return f.buf.splice(i, 1)[0];
+}
+function groundMove(a, inp) {
+  if (a === 'grab') return 'grab';
+  if (a === 'punch') return inp.down ? 'cpunch' : inp.fwd ? 'special' : 'punch';
+  return inp.down ? 'sweep' : inp.fwd ? 'fkick' : 'kick';
+}
+function beginAttack(f, mv) { startMove(f, mv); f.leniency = true; if (mv === 'special' && f.def.projectile) f.shooting = true; shout(f, mv); }
+const CHAINABLE = { punch: 1, kick: 1, cpunch: 1 };
 
 function updateFighter(f, o, dt, inp) {
   f.st += dt; if (f.flashT > 0) f.flashT -= dt; if (f.comboT > 0) { f.comboT -= dt; if (f.comboT <= 0) f.combo = 0; }
   const spd = 290 * f.def.stats.speed;
   const onGround = f.y >= 0;
+  ['punch', 'kick', 'grab', 'super'].forEach(a => { if (inp[a]) bufPush(f, a); }); // CPU presses use the same path
   if (f.state !== 'move' && f.state !== 'hit' && f.state !== 'down' && f.state !== 'ko' && f.state !== 'super' && f.state !== 'throw' && f.state !== 'victory') f.facing = o.x > f.x ? 1 : -1;
-  // supers
-  if (inp.super && f.shakti >= 100 && onGround && canAct(f) && !M.fx && M.phase === 'fight') { startSuper(f, o); return; }
+  // supers (buffered)
+  if (onGround && canAct(f) && !M.fx && M.phase === 'fight' && f.shakti >= 100 && bufTake(f, ['super'])) { startSuper(f, o); return; }
   switch (f.state) {
     case 'idle': case 'walk': case 'crouch': case 'block': {
-      if (inp.grab) { startMove(f, 'grab'); break; }
-      if (inp.punch) { startMove(f, inp.fwd ? 'special' : 'punch'); if (f.move === 'special' && f.def.projectile) f.shooting = true; break; }
-      if (inp.kick) { startMove(f, inp.down ? 'sweep' : inp.fwd ? 'fkick' : 'kick'); break; }
-      if (inp.up && onGround) { f.vy = -820 * f.def.stats.jump; f.vx = inp.fwd ? spd * f.facing * 1.1 : inp.back ? -spd * f.facing : 0; setState(f, 'jump'); break; }
+      const b = bufTake(f, ['punch', 'kick', 'grab']);
+      if (b) { f.chain = 0; beginAttack(f, groundMove(b.a, inp)); break; }
+      const wantJump = inp.up || bufTake(f, ['up']);
+      if (wantJump && onGround) { f.vy = -820 * f.def.stats.jump; f.vx = inp.fwd ? spd * f.facing * 1.1 : inp.back ? -spd * f.facing : 0; setState(f, 'jump'); if (f.buf) f.buf = f.buf.filter(x => x.a !== 'up'); break; }
       const blockingNow = inp.back && (o.state === 'move' || o.state === 'super' || M.projectiles.some(p => p.owner === o));
       if (inp.back && (blockingNow || f.state === 'block')) { if (f.state !== 'block') setState(f, 'block'); f.crouchBlock = !!inp.down; f.vx = 0; if (!blockingNow && f.st > .25) setState(f, 'idle'); break; }
       if (inp.down) { if (f.state !== 'crouch') setState(f, 'crouch'); f.vx = 0; break; }
@@ -609,21 +653,36 @@ function updateFighter(f, o, dt, inp) {
       else { f.vx = 0; if (f.state !== 'idle') setState(f, 'idle'); }
       break;
     }
-    case 'jump':
-      if (inp.punch) { startMove(f, 'apunch'); }
-      else if (inp.kick) { startMove(f, 'akick'); }
+    case 'jump': {
+      const b = bufTake(f, ['punch', 'kick']);
+      if (b) startMove(f, b.a === 'punch' ? 'apunch' : 'akick');
       break;
+    }
     case 'move': {
       const m = MOVES[f.move];
+      // leniency: direction or 2nd button arriving just after the press upgrades the move (fwd+P, down+K, J+K grab)
+      if (f.leniency && f.st <= LENIENT && onGround) {
+        const pair = f.buf && f.buf.find(b => (f.move === 'punch' || f.move === 'cpunch' || f.move === 'special') ? b.a === 'kick' : (f.move === 'kick' || f.move === 'sweep' || f.move === 'fkick') ? b.a === 'punch' : false);
+        let up = null;
+        if (pair) { f.buf.splice(f.buf.indexOf(pair), 1); up = 'grab'; }
+        else if (f.move === 'punch' && inp.fwd) up = 'special';
+        else if (f.move === 'punch' && inp.down) up = 'cpunch';
+        else if (f.move === 'kick' && inp.down) up = 'sweep';
+        else if (f.move === 'kick' && inp.fwd) up = 'fkick';
+        if (up) { const st = f.st; beginAttack(f, up); f.st = Math.min(st, MOVES[up].a * .8); f.leniency = false; break; }
+      } else f.leniency = false;
       if (onGround) f.vx = 0;
       if (m.lunge && f.st < m.a + .05) f.vx = m.lunge * f.facing;
       if (f.st >= m.a && f.st <= m.b && !f.hitDone) {
         if (f.shooting) { f.hitDone = true; f.shooting = false; spawnProjectile(f); }
         else tryHit(f, o, m);
       }
-      // combo cancel
-      if (f.hitDone && f.connected && f.st > m.b && (inp.punch || inp.kick) && onGround) { startMove(f, inp.kick ? (inp.down ? 'sweep' : 'kick') : (inp.fwd ? 'special' : 'punch')); break; }
-      if (f.st >= m.dur) { f.connected = false; setState(f, onGround ? 'idle' : 'jump'); }
+      // chains: P-P-P, P-P-K, P-K-K, K-K, down+P into P/K — after the active frames, hit or miss
+      if (onGround && CHAINABLE[f.move] && f.st > m.b && (f.chain || 0) < MAX_CHAIN) {
+        const b = bufTake(f, ['punch', 'kick']);
+        if (b) { const c = (f.chain || 0) + 1; beginAttack(f, groundMove(b.a, inp)); f.chain = c; break; }
+      }
+      if (f.st >= m.dur) { f.connected = false; f.chain = 0; setState(f, onGround ? 'idle' : 'jump'); }
       break;
     }
     case 'hit': f.vx *= 1 - 8 * dt; if (f.st >= f.hitstun) setState(f, onGround ? 'idle' : 'jump'); break;
@@ -681,7 +740,9 @@ function applyHit(f, o, m, hx, hy) {
   }
   f.connected = true;
   f.combo = (f.comboT > 0 ? f.combo : 0) + 1; f.comboT = 1.1;
-  const scale = f.combo > 2 ? Math.max(.5, 1 - (f.combo - 2) * .12) : 1;
+  const counter = o.state === 'move' && MOVES[o.move] && o.st <= MOVES[o.move].b;
+  if (counter) popup(o.x, GROUND + o.y - 360, 'COUNTER!', '#ffd36b');
+  const scale = (f.combo > 2 ? Math.max(.5, 1 - (f.combo - 2) * .12) : 1) * (counter ? 1.25 : 1);
   const dmg = Math.round(m.dmg * scale);
   o.hp = Math.max(0, o.hp - dmg); o.flashT = .08;
   f.shakti = Math.min(100, f.shakti + 9); o.shakti = Math.min(100, o.shakti + 5);
@@ -817,6 +878,9 @@ Game.render = function () {
   const order = fx ? [fx.D, fx.A] : (f1.state === 'move' ? [f2, f1] : [f1, f2]);
   order.forEach(f => drawFighter(ctx, f, M.clock || 0));
   drawParticles(ctx);
+  const rdt = Math.min(.05, (performance.now() - (Game._lastR || performance.now())) / 1000); Game._lastR = performance.now();
+  if (!fx) { drawSay(ctx, f1, rdt); drawSay(ctx, f2, rdt); }
+  drawPopups(ctx, rdt);
   if (fx) { const fin = fx.owner.def.finisher || Game.fighters.sainik.finisher; try { fin.drawFront && fin.drawFront(ctx, fx); } catch (e) { console.error('drawFront', e); } }
   ctx.restore();
   if (flash) { ctx.save(); ctx.globalAlpha = flash.alpha * (1 - flash.t / flash.time); ctx.fillStyle = flash.color; ctx.fillRect(0, 0, W, H); ctx.restore(); }

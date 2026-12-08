@@ -106,6 +106,7 @@ h2{font-size:clamp(22px,4.4vmin,40px)}
     <span class="lbl">Difficulty</span><div class="seg" id="diff"><button data-v="easy">Easy</button><button data-v="normal" aria-pressed="true">Normal</button><button data-v="hard">Hard</button></div>
     <span class="lbl">Stage</span><div class="seg" id="stagesel"></div>
   </div>
+  <p class="note kbdhint">Keyboard: ←/→ your warrior · ↑/↓ rival · T stage · 1/2/3 difficulty · Enter fight</p>
   <div class="row"><button class="btn" id="b-back1">Back</button><button class="btn" id="b-rand">Random rival</button><button class="btn gold" id="b-fight">Fight!</button></div>
 </section>
 
@@ -125,8 +126,9 @@ h2{font-size:clamp(22px,4.4vmin,40px)}
     <strong>Keyboard</strong><br>
     Move <kbd>A</kbd>/<kbd>D</kbd> or arrows · Jump <kbd>W</kbd> · Crouch <kbd>S</kbd> · Block: hold back (crouch-block stops sweeps)<br>
     Punch <kbd>J</kbd> · Kick <kbd>K</kbd> · Grab <kbd>I</kbd> or <kbd>J</kbd>+<kbd>K</kbd> · Finisher <kbd>L</kbd> / <kbd>Space</kbd> when SHAKTI is full · Pause <kbd>Esc</kbd><br>
-    <strong>Specials</strong> — forward+punch: weapon strike (archers shoot) · forward+kick: lunge kick · down+kick: sweep<br>
-    <strong>Combos</strong> — chain punch/kick after a hit lands. Grabs beat blockers; sweeps beat standing guards.<br>
+    <strong>Specials</strong> — forward+punch: weapon strike (archers shoot) · forward+kick: lunge kick · down+kick: sweep (knockdown) · down+punch: low jab<br>
+    <strong>Combos</strong> — P-P-P, P-P-K, P-K-K, K-K; down+punch chains into punch or kick. Press the next button as the previous move finishes — inputs are remembered for a moment.<br>
+    <strong>Counter</strong> — hit an opponent while they are attacking for a COUNTER (+25% damage). Grabs beat blockers; sweeps beat standing guards.<br>
     <strong>Finishers</strong> — fill SHAKTI by landing and taking hits. Holding block on the ground when a finisher starts cancels its damage.<br>
     <strong>Touch</strong> — stick on the left, buttons on the right. Play in landscape.
   </div>
@@ -136,7 +138,9 @@ h2{font-size:clamp(22px,4.4vmin,40px)}
 
 <section class="scr" id="s-pause" aria-label="Paused">
   <h2>Paused</h2>
-  <div class="row"><button class="btn gold" id="b-resume">Resume</button><button class="btn" id="b-quit">Quit to menu</button></div>
+  <div class="row"><button class="btn gold" id="b-resume">Resume</button></div>
+  <div class="row"><button class="btn" id="b-snd">Sound: On</button><button class="btn" id="b-sel">Quit to select</button><button class="btn" id="b-quit">Quit to menu</button></div>
+  <div class="note">Keys: Esc resume · M mute</div>
 </section>
 
 <section class="scr" id="s-end" aria-label="Match over">
@@ -159,6 +163,7 @@ h2{font-size:clamp(22px,4.4vmin,40px)}
 #rot{position:fixed;inset:0;display:none;place-items:center;background:#140806;z-index:9;padding:24px;text-align:center;font-family:Cinzel,serif;color:var(--gold);font-size:22px}
 @media (orientation:portrait) and (max-width:700px){#rot{display:grid}}
 @media(max-width:600px){.info{display:none}}
+@media (pointer:coarse){.kbdhint{display:none}}
 @media (max-height:520px){
   .scr{justify-content:flex-start;gap:1.4vh;padding:2vh 3vw}
   #s-title{justify-content:center}
@@ -288,19 +293,32 @@ const pause = on => { if (!Game.match.active || Game.match.demo || Game.match.ga
 $('#b-pause').onclick = () => pause(true);
 $('#b-resume').onclick = () => pause(false);
 $('#b-quit').onclick = () => { Game.paused = false; scr('s-title'); demo(); };
-$('#b-mute').onclick = () => { Game.muted = !Game.muted; $('#b-mute').style.opacity = Game.muted ? .4 : 1; };
+const syncSnd = () => { $('#b-mute').style.opacity = Game.muted ? .4 : 1; $('#b-snd').textContent = 'Sound: ' + (Game.muted ? 'Off' : 'On'); };
+$('#b-mute').onclick = () => { Game.muted = !Game.muted; syncSnd(); };
+$('#b-snd').onclick = () => { Game.muted = !Game.muted; syncSnd(); };
+$('#b-sel').onclick = () => { Game.paused = false; Game.match.active = false; scr('s-select'); };
 addEventListener('keydown', e => {
   if (e.code === 'Escape') pause(!Game.paused);
   if (e.code === 'KeyM' || e.code === 'KeyN') $('#b-mute').click();
-  if (e.code === 'Enter' && $('#s-select').classList.contains('on')) fight();
+  if ($('#s-select').classList.contains('on')) {
+    const ids = Game.order, cyc = (cur, d) => ids[((ids.indexOf(cur) < 0 ? 0 : ids.indexOf(cur)) + d + ids.length) % ids.length];
+    const k = e.code; let used = true;
+    if (k === 'ArrowLeft' || k === 'ArrowRight') st.p1 = cyc(st.p1, k === 'ArrowLeft' ? -1 : 1);
+    else if (k === 'ArrowUp' || k === 'ArrowDown') { st.p2 = cyc(st.p2 || st.p1, k === 'ArrowUp' ? -1 : 1); if (st.p2 === st.p1) st.p2 = cyc(st.p2, 1); }
+    else if (k === 'KeyT') { const sl = Game.STAGES.map(x => x.id); st.stage = sl[(sl.indexOf(st.stage) + 1) % sl.length]; }
+    else if (k === 'Digit1' || k === 'Digit2' || k === 'Digit3') st.diff = ['easy', 'normal', 'hard'][+k.slice(-1) - 1];
+    else if (k === 'Enter') { fight(); used = false; }
+    else used = false;
+    if (used) { e.preventDefault(); st.picking = 1; mark(); }
+  }
 });
 // touch controls
 {
   const stick = $('#stick'), knob = $('#knob'); let sid = null;
   const setDir = (dx, dy) => {
     ['left', 'right', 'up', 'down'].forEach(a => Game.release(a));
-    if (dx < -.35) Game.press('left'); if (dx > .35) Game.press('right');
-    if (dy < -.5) Game.press('up'); if (dy > .5) Game.press('down');
+    if (dx < -.3) Game.press('left'); if (dx > .3) Game.press('right');
+    if (dy < -.55) Game.press('up'); if (dy > .5) Game.press('down');
   };
   const mv = e => { const r = stick.getBoundingClientRect(); let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } knob.style.transform = `translate(calc(-50% + ${dx * 60}%),calc(-50% + ${dy * 60}%))`; setDir(dx, dy); };
   stick.addEventListener('pointerdown', e => { sid = e.pointerId; stick.setPointerCapture(sid); mv(e); });

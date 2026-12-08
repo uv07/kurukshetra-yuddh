@@ -33,3 +33,12 @@ Run it yourself: `python3 tools/qa.py` (needs Playwright + Chromium).
 - Real-GPU frame rate on a low-end Android phone.
 - iOS Safari fullscreen (iOS has no fullscreen API for pages: use **Add to Home Screen**).
 - Audio output and vibration feel.
+
+## Pass 2 — controls parity with Sansad Showdown (Craft Anything, clean room)
+Studied by playing fightkaro.com as a guest and from its public How-to-play/FAQ pages (no code or assets used).
+
+**Bug:** at human speed only 3/12 keyboard moves came out. Causes: no input buffer, combos only chained on hit, J+K grab needed the same frame, fwd+P needed the direction first, no crouch attack.
+
+**Fixes:** 0.3 s input buffer (presses during recovery / hitstun are kept); chains P-P-P, P-P-K, P-K-K, K-K and down+P→P/K on hit or miss; 75 ms leniency (direction or second button just after the press upgrades the move: fwd+P, down+K, J+K grab); new down+P low jab; buffered jump; COUNTER! (+25 %) when hitting a fighter mid-attack; war-cry and move-name speech bubbles; select-screen keys (←/→, ↑/↓, T, 1/2/3, Enter); pause menu Sound / Quit to select; joystick thresholds tuned.
+
+**Result:** keyboard probe 12/12 (`tools/inputprobe.py`), touch probe 9/9, full matrix 57/57 (`tools/qa.py`).
