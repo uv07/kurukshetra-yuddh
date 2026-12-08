@@ -5,7 +5,7 @@ A free browser fighting game set in the Mahabharata war. Pick a Pandava or Kaura
 ![All 14 warriors](docs/img/roster.png)
 
 ## Play
-- **Online:** _(add your GitHub Pages / custom domain link here)_
+- **Online:** https://uv07.github.io/kurukshetra-yuddh/
 - **Locally:** open `index.html` in any modern browser — no build step, no install.
 
 ## Features
@@ -46,3 +46,9 @@ Add the id to the `IDS` list in `index.html` (and `roster.html`).
 
 ## Content notes
 Characters are original designs based on the public-domain epic — not taken from any TV serial or film. Deities appear only as light and symbols, never as fighters. No gore.
+
+## Deploying
+GitHub Pages serves the `gh-pages` branch. After committing to `main`, publish with:
+```
+git push origin main && git push origin main:gh-pages
+```
