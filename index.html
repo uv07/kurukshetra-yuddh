@@ -2,9 +2,12 @@
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>Kurukshetra Yuddh</title>
-<meta name="claude:search" content="A browser 1v1 fighting game set in the Mahabharata war: pick a Pandava or Kaurava warrior and fight the computer with punches, kicks, grabs and a weapon-based super finisher. Painted battlefield stages, a gold and maroon epic look, and an Astra Gallery to watch every warrior's finisher. Similar to classic arcade fighting games like Street Fighter.">
+<title>Kurukshetra Yuddh — a Uv game</title>
+<meta name="claude:search" content="A browser 1v1 fighting game set in the Mahabharata war: pick a Pandava or Kaurava warrior and fight the computer with punches, kicks, grabs and a weapon-based super finisher. Painted battlefield stages, a gold and maroon epic look, and an Astra Gallery to watch every warrior's finisher. Created by Utsav Patel (Uv). Similar to classic arcade fighting games like Street Fighter.">
 <meta name="theme-color" content="#140806">
+<meta name="author" content="Utsav Patel (Uv)">
+<meta name="copyright" content="© 2026 Utsav Patel. Uv™ is a mark of Utsav Patel.">
+<link rel="icon" type="image/svg+xml" href="assets/uv-mark.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -35,6 +38,13 @@ h2{font-size:clamp(22px,4.4vmin,40px)}
 .btn.gold{background:linear-gradient(#ffd36b,#c88a1e);color:#2a0c05;border-color:#fff0c0}
 .row{display:flex;flex-wrap:wrap;gap:1.4vmin;justify-content:center}
 .note{font-size:13px;color:#cdb68a;text-align:center;max-width:60ch}
+.brand{display:flex;align-items:center;gap:10px;color:#f6d9a0;text-decoration:none}
+.brand img{width:clamp(36px,6vmin,52px);height:auto;filter:drop-shadow(0 0 10px rgba(255,190,80,.35))}
+.brand b{font-family:Cinzel,serif;font-size:clamp(18px,3vmin,26px);color:var(--gold);letter-spacing:.04em}
+.brand sup{font-size:.5em;margin-left:1px}
+.brand small{display:block;font-size:clamp(11px,1.7vmin,13px);color:#cdb68a;line-height:1.2}
+#s-title .brand{position:absolute;left:50%;bottom:3vmin;transform:translateX(-50%)}
+.legal{position:absolute;right:2vmin;bottom:1.4vmin;font-size:11px;color:rgba(205,182,138,.7)}
 </style>
 <div id="wrap"><div id="stage">
 <canvas id="cv" width="1280" height="720" aria-label="Fight arena"></canvas>
@@ -49,6 +59,8 @@ h2{font-size:clamp(22px,4.4vmin,40px)}
     <button class="btn" id="b-help">How to play</button>
   </div>
   <p class="note" id="loadnote">Summoning warriors…</p>
+  <a class="brand" href="https://github.com/uv07" aria-label="Created by Utsav Patel (Uv)"><img src="assets/uv-mark.svg" alt=""><span><b>Uv<sup>™</sup></b><small>A game by Utsav Patel</small></span></a>
+  <div class="legal">© 2026 Utsav Patel · Uv™</div>
 </section>
 
 <style>
@@ -109,6 +121,7 @@ h2{font-size:clamp(22px,4.4vmin,40px)}
     <strong>Finishers</strong> — fill SHAKTI by landing and taking hits. Holding block on the ground when a finisher starts cancels its damage.<br>
     <strong>Touch</strong> — stick on the left, buttons on the right. Play in landscape.
   </div>
+  <div class="brand"><img src="assets/uv-mark.svg" alt=""><span><b>Uv<sup>™</sup></b><small>Designed &amp; developed by Utsav Patel · © 2026</small></span></div>
   <button class="btn" id="b-hback">Back</button>
 </section>
 
@@ -119,6 +132,7 @@ h2{font-size:clamp(22px,4.4vmin,40px)}
 
 <section class="scr" id="s-end" aria-label="Match over">
   <h2 id="endTitle">Vijay!</h2><div class="sub" id="endSub"></div>
+  <div class="note">A Uv™ game by Utsav Patel</div>
   <div class="row"><button class="btn gold" id="b-rematch">Rematch</button><button class="btn" id="b-change">Change warriors</button><button class="btn" id="b-menu">Menu</button></div>
 </section>
 
@@ -272,7 +286,7 @@ addEventListener('keydown', e => {
     b.addEventListener('pointerdown', e => { e.preventDefault(); Game.press(b.dataset.a); });
     ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => Game.release(b.dataset.a)));
   });
-  setInterval(() => { const m = Game.match; $('#pads button[data-a=super]').classList.toggle('ready', !!(m.active && m.p1 && m.p1.shakti >= 100)); }, 200);
+  setInterval(() => { const m = Game.match; $('#pads button[data-a=super]').classList.toggle('ready', !!(m.active && m.p1 && m.p1.shakti >= 100)); $('#hudbtns').style.visibility = m.fx ? 'hidden' : ''; }, 100);
 }
 function demo() {
   const pool = Game.order; if (pool.length < 2) return;
@@ -280,6 +294,7 @@ function demo() {
   Game.startMatch({ p1: a, p2: b, diff: 'hard', stage: Game.STAGES[(Math.random() * 3) | 0].id, demo: true });
   Game.match.hideHud = true;
 }
+{ const im = new Image(); im.src = 'assets/uv-mark.svg'; Game.brand.img = im; }
 Game.attach(cv);
 loadAll(() => {
   if (save.p1 && Game.fighters[save.p1]) st.p1 = save.p1; if (save.p2 && Game.fighters[save.p2]) st.p2 = save.p2;

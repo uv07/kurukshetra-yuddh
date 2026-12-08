@@ -1,4 +1,8 @@
+<p align="center"><img src="assets/uv-mark.svg" width="96" alt="Uv mark"></p>
+
 # Kurukshetra Yuddh
+
+**A Uv™ game — created by Utsav Patel**
 
 A free browser fighting game set in the Mahabharata war. Pick a Pandava or Kaurava warrior, fight the CPU, and fill your **Shakti** meter to unleash a cinematic finisher with your warrior's divine weapon.
 
@@ -52,3 +56,8 @@ GitHub Pages serves the `gh-pages` branch. After committing to `main`, publish w
 ```
 git push origin main && git push origin main:gh-pages
 ```
+
+## Credits
+Created, designed and developed by **Utsav Patel** (**Uv**).
+
+© 2026 Utsav Patel. All rights reserved. "Uv" and the Uv seal are marks of Utsav Patel.
