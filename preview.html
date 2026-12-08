@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Fighter preview</title>
+<style>body{margin:0;background:#111}canvas{display:block}</style></head>
+<body><canvas id="c"></canvas>
+<script src="engine.js"></script>
+<script>
+{
+  const q = new URLSearchParams(location.search);
+  const ids = [q.get('f'), q.get('o')].filter(Boolean);
+  let left = ids.length;
+  const go = () => {
+    const cv = document.getElementById('c');
+    const mode = q.get('mode') || 'finisher';
+    if (mode === 'poses') {
+      cv.width = 1280; cv.height = 720; const ctx = cv.getContext('2d');
+      ctx.fillStyle = '#2b2118'; ctx.fillRect(0, 0, 1280, 720);
+      const f = Game.newFighter(q.get('f'), 0, 1);
+      const names = ['idle', 'walk', 'jump', 'crouch', 'punch', 'kick', 'windup', 'special', 'sweep', 'block', 'hit', 'grab', 'victory', 'super'];
+      names.forEach((n, i) => {
+        let p = Game.POSES[n];
+        if (n === 'special') p = (f.def.poses && f.def.poses.special) || Game.POSES.strike;
+        if (n === 'walk') p = Object.assign({}, Game.POSES.idle, { hipF: .55, hipB: -.4, kneeF: .3, kneeB: .55 });
+        if (f.def.poses && f.def.poses[n]) p = f.def.poses[n];
+        f.pose = Object.assign({}, p); f.state = n === 'super' ? 'super' : 'idle';
+        const x = 90 + (i % 7) * 180, y = i < 7 ? 330 : 680;
+        ctx.save(); ctx.translate(x, y); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.fillRect(-85, -300, 170, 300);
+        const J = Game.solveRig(f.pose, f.def.rig.build); f.J = J;
+        if (f.def.draw) f.def.draw(ctx, f, J, 0); else Game.drawHumanoid(ctx, f, f.def, J);
+        ctx.restore(); Game.util.text(ctx, n, x, y - 290, 16, '#ffd36b', 'center', 'sans-serif');
+      });
+      window.__ready = true; return;
+    }
+    Game.attach(cv, { manual: true });
+    Game.startMatch({ p1: q.get('f'), p2: q.get('o') || 'sainik', gallery: true, stage: q.get('stage') || 'kurukshetra' });
+    if (q.get('flip')) { Game.match.p1.x = 860; Game.match.p2.x = 420; }
+    window.__step(0.5);
+    Game.triggerSuper();
+    window.__dur = (Game.fighters[q.get('f')].finisher || {}).duration || 4;
+    window.__ready = true;
+  };
+  ids.forEach(id => { const s = document.createElement('script'); s.src = 'fighters/' + id + '.js'; s.onload = () => { if (--left === 0) go(); }; s.onerror = () => { window.__err = 'missing fighters/' + id + '.js'; if (--left === 0) go(); }; document.body.appendChild(s); });
+  if (!ids.length) go();
+}
+</script></body></html>

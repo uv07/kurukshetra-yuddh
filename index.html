@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Kurukshetra Yuddh</title>
+<meta name="claude:search" content="A browser 1v1 fighting game set in the Mahabharata war: pick a Pandava or Kaurava warrior and fight the computer with punches, kicks, grabs and a weapon-based super finisher. Painted battlefield stages, a gold and maroon epic look, and an Astra Gallery to watch every warrior's finisher. Similar to classic arcade fighting games like Street Fighter.">
+<meta name="theme-color" content="#140806">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: epic, ceremonial, war-drum energy
+   IDEA: a royal war-standard / palm-leaf manuscript framing a battlefield
+   PICTURE: the live fight canvas itself, framed in gold
+   COLOUR and TYPE: maroon night #140806, gold #ffd36b, saffron #f0a81e for Pandavas, crimson #e2452f for Kauravas; Cinzel + Inter
+   LAYOUT: full-bleed stage, overlay screens on the canvas, touch pad over the lower corners */
+:root{color-scheme:dark;--bg:#140806;--ink:#fff2cf;--gold:#ffd36b;--pan:#f0a81e;--kau:#e2452f;--panel:rgba(26,10,6,.92)}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow:hidden;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+button{font:inherit;color:inherit;cursor:pointer}
+</style></head>
+<body>
+<style>
+#wrap{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#3a140c,#140806 70%)}
+#stage{position:relative;width:min(100vw,177.78vh);aspect-ratio:16/9;box-shadow:0 0 0 2px #6b4a1e,0 0 0 6px #1f0d07,0 0 60px rgba(255,170,60,.15)}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;background:#1d0b07}
+.scr{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:2.2vmin;padding:3vmin;background:linear-gradient(180deg,rgba(20,8,6,.55),rgba(20,8,6,.92));overflow:auto}
+.scr.on{display:flex}
+h1,h2{font-family:Cinzel,Georgia,serif;margin:0;text-align:center;line-height:1.05;text-wrap:balance;color:var(--gold);text-shadow:0 3px 0 #3a1408,0 0 30px rgba(255,180,60,.35)}
+h1{font-size:clamp(34px,8vmin,84px);letter-spacing:.04em}
+h2{font-size:clamp(22px,4.4vmin,40px)}
+.sub{font-family:Cinzel,serif;color:#f6d9a0;font-size:clamp(14px,2.4vmin,22px);text-align:center}
+.btn{min-height:44px;padding:.6em 1.6em;border-radius:6px;border:2px solid #b8862f;background:linear-gradient(#7a2a14,#4a150a);font-family:Cinzel,serif;font-weight:800;font-size:clamp(14px,2.2vmin,20px);letter-spacing:.04em;box-shadow:0 4px 0 #2a0c05}
+.btn:hover,.btn:focus-visible{border-color:var(--gold);outline:none;filter:brightness(1.15)}
+.btn.gold{background:linear-gradient(#ffd36b,#c88a1e);color:#2a0c05;border-color:#fff0c0}
+.row{display:flex;flex-wrap:wrap;gap:1.4vmin;justify-content:center}
+.note{font-size:13px;color:#cdb68a;text-align:center;max-width:60ch}
+</style>
+<div id="wrap"><div id="stage">
+<canvas id="cv" width="1280" height="720" aria-label="Fight arena"></canvas>
+
+<!-- title -->
+<section class="scr on" id="s-title">
+  <div class="sub">Pandavas vs Kauravas</div>
+  <h1>Kurukshetra Yuddh</h1>
+  <div class="row">
+    <button class="btn gold" id="b-play">Yuddh — vs CPU</button>
+    <button class="btn" id="b-gallery">Astra Gallery</button>
+    <button class="btn" id="b-help">How to play</button>
+  </div>
+  <p class="note" id="loadnote">Summoning warriors…</p>
+</section>
+
+<style>
+#s-select{justify-content:flex-start;gap:1.4vmin}
+.sides{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2vmin;width:100%;max-width:1180px}
+.side h3{margin:0 0 1vmin;font-family:Cinzel,serif;font-size:clamp(14px,2.2vmin,20px);text-align:center}
+.side.p h3{color:var(--pan)}.side.k h3{color:var(--kau)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(clamp(74px,11vmin,120px),1fr));gap:1vmin}
+.card{position:relative;padding:0;border:2px solid #4a2a14;border-radius:6px;background:linear-gradient(#2c120a,#170805);aspect-ratio:3/4;overflow:hidden}
+.card canvas{width:100%;height:100%;display:block}
+.card span{position:absolute;left:0;right:0;bottom:0;padding:2px 2px 4px;font:700 clamp(10px,1.6vmin,13px)/1.1 Inter,sans-serif;text-align:center;background:linear-gradient(transparent,rgba(0,0,0,.85))}
+.card.p1{border-color:var(--gold);box-shadow:0 0 0 2px var(--gold),0 0 18px rgba(255,211,107,.5)}
+.card.p2{border-color:#ff6a4d;box-shadow:0 0 0 2px #ff6a4d,0 0 18px rgba(255,106,77,.5)}
+.card b{position:absolute;top:3px;left:4px;font:800 11px Inter;padding:1px 5px;border-radius:3px;background:var(--gold);color:#2a0c05}
+.card.p2 b{background:#ff6a4d;color:#fff}
+.info{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:2vmin;width:100%;max-width:1180px}
+.pane{background:var(--panel);border:1px solid #4a2a14;border-radius:6px;padding:1.2vmin 1.6vmin;font-size:clamp(12px,1.8vmin,15px)}
+.pane strong{font-family:Cinzel,serif;color:var(--gold);font-size:1.15em}
+.pane .fin{color:#7fe3ff}
+.opts{display:flex;flex-wrap:wrap;gap:1vmin;align-items:center;justify-content:center}
+.seg{display:flex;border:2px solid #6b4a1e;border-radius:6px;overflow:hidden}
+.seg button{min-height:40px;padding:0 1em;border:0;background:#2a0f08;font-weight:700;font-size:clamp(12px,1.8vmin,15px)}
+.seg button[aria-pressed=true]{background:var(--gold);color:#2a0c05}
+.lbl{font-size:13px;color:#cdb68a}
+</style>
+<section class="scr" id="s-select" aria-label="Choose warriors">
+  <h2 id="selTitle">Choose your warrior</h2>
+  <div class="sides">
+    <div class="side p"><h3>Pandavas</h3><div class="grid" id="g-p"></div></div>
+    <div class="side k"><h3>Kauravas</h3><div class="grid" id="g-k"></div></div>
+  </div>
+  <div class="info"><div class="pane" id="i1"></div><div class="pane" id="i2"></div></div>
+  <div class="opts">
+    <span class="lbl">Difficulty</span><div class="seg" id="diff"><button data-v="easy">Easy</button><button data-v="normal" aria-pressed="true">Normal</button><button data-v="hard">Hard</button></div>
+    <span class="lbl">Stage</span><div class="seg" id="stagesel"></div>
+  </div>
+  <div class="row"><button class="btn" id="b-back1">Back</button><button class="btn" id="b-rand">Random rival</button><button class="btn gold" id="b-fight">Fight!</button></div>
+</section>
+
+<style>
+#s-gallery{justify-content:flex-end;background:linear-gradient(180deg,transparent 55%,rgba(20,8,6,.9))}
+#gal-strip{display:flex;gap:1vmin;overflow-x:auto;max-width:100%;padding:4px;scroll-snap-type:x mandatory}
+#gal-strip .card{flex:0 0 clamp(64px,9vmin,96px);scroll-snap-align:center}
+</style>
+<section class="scr" id="s-gallery" aria-label="Astra Gallery">
+  <div id="gal-strip"></div>
+  <div class="row"><button class="btn" id="b-gback">Back</button><button class="btn gold" id="b-greplay">Unleash again</button></div>
+</section>
+
+<section class="scr" id="s-help" aria-label="How to play">
+  <h2>How to play</h2>
+  <div class="pane" style="max-width:720px;line-height:1.7">
+    <strong>Keyboard</strong><br>
+    Move <kbd>A</kbd>/<kbd>D</kbd> or arrows · Jump <kbd>W</kbd> · Crouch <kbd>S</kbd> · Block: hold back (crouch-block stops sweeps)<br>
+    Punch <kbd>J</kbd> · Kick <kbd>K</kbd> · Grab <kbd>I</kbd> or <kbd>J</kbd>+<kbd>K</kbd> · Finisher <kbd>L</kbd> / <kbd>Space</kbd> when SHAKTI is full · Pause <kbd>Esc</kbd><br>
+    <strong>Specials</strong> — forward+punch: weapon strike (archers shoot) · forward+kick: lunge kick · down+kick: sweep<br>
+    <strong>Combos</strong> — chain punch/kick after a hit lands. Grabs beat blockers; sweeps beat standing guards.<br>
+    <strong>Finishers</strong> — fill SHAKTI by landing and taking hits. Holding block on the ground when a finisher starts cancels its damage.<br>
+    <strong>Touch</strong> — stick on the left, buttons on the right. Play in landscape.
+  </div>
+  <button class="btn" id="b-hback">Back</button>
+</section>
+
+<section class="scr" id="s-pause" aria-label="Paused">
+  <h2>Paused</h2>
+  <div class="row"><button class="btn gold" id="b-resume">Resume</button><button class="btn" id="b-quit">Quit to menu</button></div>
+</section>
+
+<section class="scr" id="s-end" aria-label="Match over">
+  <h2 id="endTitle">Vijay!</h2><div class="sub" id="endSub"></div>
+  <div class="row"><button class="btn gold" id="b-rematch">Rematch</button><button class="btn" id="b-change">Change warriors</button><button class="btn" id="b-menu">Menu</button></div>
+</section>
+
+<style>
+#hudbtns{position:absolute;top:12.5%;left:50%;transform:translateX(-50%);display:none;gap:6px}
+#hudbtns button{opacity:.75}
+#hudbtns button{width:40px;height:40px;border-radius:50%;border:1px solid #b8862f;background:rgba(30,10,5,.7);font-size:16px}
+#touch{position:absolute;inset:0;display:none;pointer-events:none}
+#stick{position:absolute;left:3%;bottom:6%;width:min(26vmin,190px);aspect-ratio:1;border-radius:50%;background:rgba(255,230,180,.08);border:2px solid rgba(255,211,107,.35);pointer-events:auto;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:42%;aspect-ratio:1;border-radius:50%;background:rgba(255,211,107,.45);transform:translate(-50%,-50%)}
+#pads{position:absolute;right:3%;bottom:6%;display:grid;grid-template-columns:repeat(2,min(12vmin,88px));gap:1.4vmin;pointer-events:auto}
+#pads button{aspect-ratio:1;border-radius:50%;border:2px solid rgba(255,211,107,.6);background:rgba(60,20,8,.55);font:800 clamp(10px,1.8vmin,14px) Inter;touch-action:none}
+#pads button[data-a=super].ready{background:rgba(80,200,255,.55);border-color:#bff4ff;box-shadow:0 0 18px #7fe3ff}
+#rot{position:fixed;inset:0;display:none;place-items:center;background:#140806;z-index:9;padding:24px;text-align:center;font-family:Cinzel,serif;color:var(--gold);font-size:22px}
+@media (orientation:portrait) and (max-width:700px){#rot{display:grid}}
+@media(max-width:600px){.info{display:none}}
+</style>
+<div id="hudbtns"><button id="b-pause" aria-label="Pause">❚❚</button><button id="b-mute" aria-label="Mute">♪</button></div>
+<div id="touch" aria-hidden="true">
+  <div id="stick"><div id="knob"></div></div>
+  <div id="pads"><button data-a="punch">PUNCH</button><button data-a="kick">KICK</button><button data-a="grab">GRAB</button><button data-a="super">ASTRA</button></div>
+</div>
+</div></div>
+<div id="rot">Turn your phone sideways to enter Kurukshetra</div>
+
+<script src="engine.js"></script>
+<script>
+{
+const IDS = ['arjuna','bhima','yudhishthira','nakula','sahadeva','abhimanyu','ghatotkacha','duryodhana','karna','bhishma','drona','ashwatthama','shakuni','dushasana'];
+const $ = s => document.querySelector(s);
+const scr = id => { document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); $('#hudbtns').style.display = id ? 'none' : 'flex'; $('#touch').style.display = !id && isTouch ? 'block' : 'none'; };
+const isTouch = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
+const cv = $('#cv');
+const st = { p1: null, p2: null, diff: 'normal', stage: 'kurukshetra', picking: 1, gal: null };
+let save = {}; try { save = JSON.parse(localStorage.getItem('kuru') || '{}'); } catch (e) { }
+const persist = () => { try { localStorage.setItem('kuru', JSON.stringify({ p1: st.p1, p2: st.p2, diff: st.diff, stage: st.stage })); } catch (e) { } };
+
+function loadAll(done) {
+  let left = IDS.length;
+  IDS.forEach(id => { const s = document.createElement('script'); s.src = 'fighters/' + id + '.js'; s.onload = s.onerror = () => { if (--left === 0) done(); }; document.body.appendChild(s); });
+}
+function portrait(id) {
+  const c = document.createElement('canvas'); c.width = 150; c.height = 200; const g = c.getContext('2d');
+  const def = Game.fighters[id]; const f = Game.newFighter(id, 0, 1); f.pose = Object.assign({}, (def.poses && def.poses.victory) || Game.POSES.idle);
+  if (!(def.poses && def.poses.victory)) f.pose = Object.assign({}, Game.POSES.idle);
+  const grd = g.createRadialGradient(75, 90, 10, 75, 90, 110); grd.addColorStop(0, def.side === 'kaurava' ? '#5a1a12' : '#5a3a10'); grd.addColorStop(1, '#170805');
+  g.fillStyle = grd; g.fillRect(0, 0, 150, 200);
+  g.save(); g.translate(70, 300); g.scale(1.25, 1.25);
+  const J = Game.solveRig(f.pose, def.rig.build); f.J = J;
+  try { if (def.draw) def.draw(g, f, J, 0); else Game.drawHumanoid(g, f, def, J); } catch (e) { console.error(e); }
+  g.restore(); return c;
+}
+function card(id, onClick) {
+  const def = Game.fighters[id]; const b = document.createElement('button'); b.className = 'card'; b.dataset.id = id;
+  b.setAttribute('aria-label', def.name); b.appendChild(portrait(id));
+  const s = document.createElement('span'); s.textContent = def.name; b.appendChild(s); b.onclick = () => onClick(id); return b;
+}
+function info(el, id, tag) {
+  if (!id) { el.textContent = ''; return; }
+  const d = Game.fighters[id]; const fin = d.finisher || {};
+  el.innerHTML = '';
+  const add = (tagN, txt, cls) => { const e = document.createElement(tagN); e.textContent = txt; if (cls) e.className = cls; el.appendChild(e); return e; };
+  add('strong', `${tag}: ${d.name}`); add('div', d.title || ''); add('div', `Weapon — ${d.weapon || '—'}`);
+  add('div', `Astra — ${fin.name || '—'}`, 'fin'); if (d.blurb) add('div', d.blurb).style.color = '#cdb68a';
+}
+function buildSelect() {
+  const gp = $('#g-p'), gk = $('#g-k'); gp.innerHTML = ''; gk.innerHTML = '';
+  Game.order.forEach(id => (Game.fighters[id].side === 'kaurava' ? gk : gp).appendChild(card(id, pick)));
+  const ss = $('#stagesel'); ss.innerHTML = '';
+  Game.STAGES.forEach(s => { const b = document.createElement('button'); b.textContent = s.name; b.dataset.v = s.id; b.onclick = () => { st.stage = s.id; mark(); }; ss.appendChild(b); });
+  mark();
+}
+function pick(id) {
+  if (st.picking === 1) { st.p1 = id; st.picking = 2; if (!st.p2 || st.p2 === id) st.p2 = null; }
+  else { st.p2 = id; st.picking = 1; }
+  mark();
+}
+function mark() {
+  document.querySelectorAll('#s-select .card').forEach(c => { c.classList.toggle('p1', c.dataset.id === st.p1); c.classList.toggle('p2', c.dataset.id === st.p2); c.querySelector('b')?.remove(); if (c.dataset.id === st.p1 || c.dataset.id === st.p2) { const b = document.createElement('b'); b.textContent = c.dataset.id === st.p1 ? 'YOU' : 'CPU'; c.appendChild(b); } });
+  document.querySelectorAll('#diff button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.diff));
+  document.querySelectorAll('#stagesel button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === st.stage));
+  $('#selTitle').textContent = st.picking === 1 ? 'Choose your warrior' : 'Choose your rival';
+  info($('#i1'), st.p1, 'You'); info($('#i2'), st.p2, 'Rival');
+}
+function randomRival() { const pool = Game.order.filter(i => i !== st.p1 && (!st.p1 || Game.fighters[i].side !== Game.fighters[st.p1].side)); st.p2 = pool[(Math.random() * pool.length) | 0]; st.picking = 1; mark(); }
+function fight() {
+  if (!st.p1) { st.p1 = Game.order[0]; }
+  if (!st.p2) randomRival();
+  persist(); Game.paused = false; scr(null);
+  Game.startMatch({ p1: st.p1, p2: st.p2, diff: st.diff, stage: st.stage });
+}
+Game.onMatchEnd = (res, w) => {
+  if (Game.match.demo || Game.match.gallery) return;
+  setTimeout(() => {
+    $('#endTitle').textContent = res === 'win' ? 'Vijay!' : 'Parajay';
+    $('#endSub').textContent = `${w.def.name} wins the duel`;
+    scr('s-end');
+  }, 1400);
+};
+// gallery
+function galleryPlay(id) {
+  st.gal = id; Game.paused = false;
+  document.querySelectorAll('#gal-strip .card').forEach(c => c.classList.toggle('p1', c.dataset.id === id));
+  Game.startMatch({ p1: id, p2: 'sainik', gallery: true, stage: st.stage });
+  Game.match.hideHud = true;
+  setTimeout(() => Game.triggerSuper(), 350);
+}
+Game.onGalleryDone = () => {};
+function openGallery() {
+  const strip = $('#gal-strip'); if (!strip.childElementCount) Game.order.forEach(id => strip.appendChild(card(id, galleryPlay)));
+  scr('s-gallery'); $('#hudbtns').style.display = 'none'; galleryPlay(st.gal || Game.order[0]);
+}
+// menus
+$('#b-play').onclick = () => { scr('s-select'); };
+$('#b-gallery').onclick = openGallery;
+$('#b-help').onclick = () => scr('s-help');
+$('#b-hback').onclick = () => scr('s-title');
+$('#b-back1').onclick = () => scr('s-title');
+$('#b-rand').onclick = randomRival;
+$('#b-fight').onclick = fight;
+$('#diff').onclick = e => { if (e.target.dataset.v) { st.diff = e.target.dataset.v; mark(); } };
+$('#b-gback').onclick = () => { Game.match.active = false; scr('s-title'); demo(); };
+$('#b-greplay').onclick = () => galleryPlay(st.gal);
+$('#b-rematch').onclick = fight;
+$('#b-change').onclick = () => { Game.match.active = false; scr('s-select'); };
+$('#b-menu').onclick = () => { scr('s-title'); demo(); };
+const pause = on => { if (!Game.match.active || Game.match.demo || Game.match.gallery) return; Game.paused = on; scr(on ? 's-pause' : null); };
+$('#b-pause').onclick = () => pause(true);
+$('#b-resume').onclick = () => pause(false);
+$('#b-quit').onclick = () => { Game.paused = false; scr('s-title'); demo(); };
+$('#b-mute').onclick = () => { Game.muted = !Game.muted; $('#b-mute').style.opacity = Game.muted ? .4 : 1; };
+addEventListener('keydown', e => {
+  if (e.code === 'Escape') pause(!Game.paused);
+  if (e.code === 'KeyM' || e.code === 'KeyN') $('#b-mute').click();
+  if (e.code === 'Enter' && $('#s-select').classList.contains('on')) fight();
+});
+// touch controls
+{
+  const stick = $('#stick'), knob = $('#knob'); let sid = null;
+  const setDir = (dx, dy) => {
+    ['left', 'right', 'up', 'down'].forEach(a => Game.release(a));
+    if (dx < -.35) Game.press('left'); if (dx > .35) Game.press('right');
+    if (dy < -.5) Game.press('up'); if (dy > .5) Game.press('down');
+  };
+  const mv = e => { const r = stick.getBoundingClientRect(); let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } knob.style.transform = `translate(calc(-50% + ${dx * 60}%),calc(-50% + ${dy * 60}%))`; setDir(dx, dy); };
+  stick.addEventListener('pointerdown', e => { sid = e.pointerId; stick.setPointerCapture(sid); mv(e); });
+  stick.addEventListener('pointermove', e => { if (e.pointerId === sid) mv(e); });
+  const up = e => { if (e.pointerId !== sid) return; sid = null; knob.style.transform = 'translate(-50%,-50%)'; setDir(0, 0); };
+  stick.addEventListener('pointerup', up); stick.addEventListener('pointercancel', up);
+  document.querySelectorAll('#pads button').forEach(b => {
+    b.addEventListener('pointerdown', e => { e.preventDefault(); Game.press(b.dataset.a); });
+    ['pointerup', 'pointerleave', 'pointercancel'].forEach(t => b.addEventListener(t, () => Game.release(b.dataset.a)));
+  });
+  setInterval(() => { const m = Game.match; $('#pads button[data-a=super]').classList.toggle('ready', !!(m.active && m.p1 && m.p1.shakti >= 100)); }, 200);
+}
+function demo() {
+  const pool = Game.order; if (pool.length < 2) return;
+  const a = pool[(Math.random() * pool.length) | 0]; let b = a; while (b === a) b = pool[(Math.random() * pool.length) | 0];
+  Game.startMatch({ p1: a, p2: b, diff: 'hard', stage: Game.STAGES[(Math.random() * 3) | 0].id, demo: true });
+  Game.match.hideHud = true;
+}
+Game.attach(cv);
+loadAll(() => {
+  if (save.p1 && Game.fighters[save.p1]) st.p1 = save.p1; if (save.p2 && Game.fighters[save.p2]) st.p2 = save.p2;
+  if (save.diff) st.diff = save.diff; if (save.stage) st.stage = save.stage;
+  buildSelect(); $('#loadnote').textContent = `${Game.order.length} warriors ready · Keyboard or touch`; demo();
+  if (location.hash === '#gallery') openGallery();
+});
+// keep demo matches looping on the title screen
+setInterval(() => { const m = Game.match; if (m.demo && m.phase === 'end' && $('#s-title').classList.contains('on')) demo(); }, 1000);
+}
+</script>
+</body></html>
