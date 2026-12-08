@@ -42,3 +42,15 @@ Studied by playing fightkaro.com as a guest and from its public How-to-play/FAQ 
 **Fixes:** 0.3 s input buffer (presses during recovery / hitstun are kept); chains P-P-P, P-P-K, P-K-K, K-K and down+P→P/K on hit or miss; 75 ms leniency (direction or second button just after the press upgrades the move: fwd+P, down+K, J+K grab); new down+P low jab; buffered jump; COUNTER! (+25 %) when hitting a fighter mid-attack; war-cry and move-name speech bubbles; select-screen keys (←/→, ↑/↓, T, 1/2/3, Enter); pause menu Sound / Quit to select; joystick thresholds tuned.
 
 **Result:** keyboard probe 12/12 (`tools/inputprobe.py`), touch probe 9/9, full matrix 57/57 (`tools/qa.py`).
+
+## Pass 3 — Kick and Astra response time
+Measured in game frames from the button press (`tools/latency.py`, 60 fps).
+
+| Situation | Kick before | Kick after | Astra before | Astra after |
+|---|---|---|---|---|
+| Standing | starts 1 f, hits ~9 f | starts 1 f, **hits 4 f** | 1 f | 1 f |
+| During own weapon strike | **lost** | 1 f | **lost** | 1 f |
+| During own lunge kick | ~15 f | 1 f | ~12 f | 1 f |
+| In the air | 1 f | 1 f | **lost** | 1 f |
+
+Fixes: presses never expire while the fighter is busy; every grounded attack can cancel into the next after its hit frames; Astra cancels out of any attack and fires from the air; faster startup on all attacks (kick 0.12 s → 0.06 s); hit stagger 0.28 s → 0.2 s.

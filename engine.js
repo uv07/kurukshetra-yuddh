@@ -262,15 +262,15 @@ Game.register = function (def) {
 
 /* ---------------- fighter state ---------------- */
 const MOVES = {
-  punch: { dur: .3, a: .08, b: .17, range: 120, dmg: 40, lvl: 'mid', pose: 'punch', peak: .35, push: 60 },
-  kick: { dur: .4, a: .12, b: .23, range: 150, dmg: 55, lvl: 'mid', pose: 'kick', peak: .4, push: 90 },
-  special: { dur: .55, a: .22, b: .32, range: 175, dmg: 75, lvl: 'mid', pose: 'strike', wind: 'windup', peak: .45, push: 220 },
-  fkick: { dur: .48, a: .16, b: .27, range: 165, dmg: 65, lvl: 'mid', pose: 'kick', peak: .45, push: 200, lunge: 220 },
-  sweep: { dur: .52, a: .15, b: .28, range: 165, dmg: 50, lvl: 'low', pose: 'sweep', peak: .4, push: 40, down: true },
-  grab: { dur: .45, a: .1, b: .17, range: 100, dmg: 90, lvl: 'grab', pose: 'grab', peak: .3, push: 0 },
-  cpunch: { dur: .28, a: .07, b: .15, range: 115, dmg: 35, lvl: 'low', pose: 'cpunch', peak: .3, push: 40, crouch: true },
-  apunch: { dur: .35, a: .06, b: .2, range: 125, dmg: 45, lvl: 'high', pose: 'punch', peak: .3, push: 60 },
-  akick: { dur: .4, a: .08, b: .26, range: 150, dmg: 55, lvl: 'high', pose: 'kick', peak: .3, push: 80 }
+  punch: { dur: .24, a: .05, b: .13, range: 120, dmg: 40, lvl: 'mid', pose: 'punch', peak: .35, push: 60 },
+  kick: { dur: .3, a: .06, b: .16, range: 150, dmg: 55, lvl: 'mid', pose: 'kick', peak: .25, push: 90 },
+  special: { dur: .44, a: .14, b: .24, range: 175, dmg: 75, lvl: 'mid', pose: 'strike', wind: 'windup', peak: .45, push: 220 },
+  fkick: { dur: .36, a: .08, b: .19, range: 165, dmg: 65, lvl: 'mid', pose: 'kick', peak: .28, push: 200, lunge: 220 },
+  sweep: { dur: .4, a: .08, b: .2, range: 165, dmg: 50, lvl: 'low', pose: 'sweep', peak: .4, push: 40, down: true },
+  grab: { dur: .36, a: .06, b: .14, range: 100, dmg: 90, lvl: 'grab', pose: 'grab', peak: .3, push: 0 },
+  cpunch: { dur: .22, a: .04, b: .12, range: 115, dmg: 35, lvl: 'low', pose: 'cpunch', peak: .3, push: 40, crouch: true },
+  apunch: { dur: .3, a: .04, b: .18, range: 125, dmg: 45, lvl: 'high', pose: 'punch', peak: .3, push: 60 },
+  akick: { dur: .34, a: .05, b: .22, range: 150, dmg: 55, lvl: 'high', pose: 'kick', peak: .3, push: 80 }
 };
 Game.MOVES = MOVES;
 const SUPER_DMG = 300;
@@ -617,6 +617,7 @@ function startMove(f, m) { f.state = 'move'; f.move = m; f.st = 0; f.hitDone = f
 /* ---- input buffer: presses are kept ~0.3 s so moves pressed during recovery/hitstun still come out ---- */
 const BUF = .3, LENIENT = .075, MAX_CHAIN = 3;
 function bufPush(f, a) { (f.buf || (f.buf = [])).push({ a, t: M.clock || 0 }); }
+function bufKeepAlive(f) { if (f.buf && f.buf.length) { const now = M.clock || 0; f.buf.forEach(b => { b.t = now; }); if (f.buf.length > 3) f.buf.splice(0, f.buf.length - 3); } }
 function bufTake(f, kinds) {
   if (!f.buf) return null;
   const now = M.clock || 0; f.buf = f.buf.filter(b => now - b.t <= BUF);
@@ -629,7 +630,7 @@ function groundMove(a, inp) {
   return inp.down ? 'sweep' : inp.fwd ? 'fkick' : 'kick';
 }
 function beginAttack(f, mv) { startMove(f, mv); f.leniency = true; if (mv === 'special' && f.def.projectile) f.shooting = true; shout(f, mv); }
-const CHAINABLE = { punch: 1, kick: 1, cpunch: 1 };
+const CHAINABLE = { punch: 1, kick: 1, cpunch: 1, special: 1, fkick: 1, sweep: 1 };
 
 function updateFighter(f, o, dt, inp) {
   f.st += dt; if (f.flashT > 0) f.flashT -= dt; if (f.comboT > 0) { f.comboT -= dt; if (f.comboT <= 0) f.combo = 0; }
@@ -638,7 +639,10 @@ function updateFighter(f, o, dt, inp) {
   ['punch', 'kick', 'grab', 'super'].forEach(a => { if (inp[a]) bufPush(f, a); }); // CPU presses use the same path
   if (f.state !== 'move' && f.state !== 'hit' && f.state !== 'down' && f.state !== 'ko' && f.state !== 'super' && f.state !== 'throw' && f.state !== 'victory') f.facing = o.x > f.x ? 1 : -1;
   // supers (buffered)
-  if (onGround && canAct(f) && !M.fx && M.phase === 'fight' && f.shakti >= 100 && bufTake(f, ['super'])) { startSuper(f, o); return; }
+  const superReady = (canAct(f) || f.state === 'move') && !M.fx && M.phase === 'fight' && f.shakti >= 100;
+  if (superReady && bufTake(f, ['super'])) { f.vx = 0; f.vy = 0; f.y = 0; startSuper(f, o); return; } // in the air: drop straight into the finisher
+  // busy (attacking, airborne, hit, knocked down): keep every press alive so it fires the moment the fighter is free
+  if (f.state === 'move' || f.state === 'hit' || f.state === 'down' || f.state === 'getup' || f.state === 'throw' || !onGround) bufKeepAlive(f);
   switch (f.state) {
     case 'idle': case 'walk': case 'crouch': case 'block': {
       const b = bufTake(f, ['punch', 'kick', 'grab']);
@@ -751,7 +755,7 @@ function applyHit(f, o, m, hx, hy) {
   sfx('hit'); shake(m.dmg > 60 ? 10 : 5, .15);
   if (m.lvl === 'grab') { setState(f, 'throw'); o.vx = o.facing * -380; o.vy = -500; o.y = -1; setState(o, 'down'); shake(14, .25); }
   else if (m.down || o.hp <= 0 || o.y < 0) { setState(o, 'down'); o.vx = -o.facing * 260; o.vy = o.y < 0 ? 0 : -300; o.y = Math.min(o.y, -1); }
-  else { setState(o, 'hit'); o.hitstun = .28; o.vx = -o.facing * (m.push || 60) * 1.8; }
+  else { setState(o, 'hit'); o.hitstun = .2; o.vx = -o.facing * (m.push || 60) * 1.8; }
   if (o.hp <= 0) koFighter(o, f);
 }
 
